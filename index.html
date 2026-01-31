@@ -197,6 +197,15 @@
                     placeholder="例如: http://localhost:3000"
                     onkeypress="if(event.key === 'Enter') loadData()"
                 >
+            </div>
+            <label for="apiPath" style="margin-top: 15px;">📡 API 路径</label>
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="apiPath" 
+                    placeholder="例如: /api/data"
+                    onkeypress="if(event.key === 'Enter') loadData()"
+                >
                 <button onclick="saveServerUrl()">💾 保存</button>
             </div>
         </div>
@@ -229,7 +238,9 @@
 
     <script>
         const DEFAULT_SERVER_URL = 'http://localhost:3000';
-        const STORAGE_KEY = 'serverUrl';
+        const DEFAULT_API_PATH = '/api/data';
+        const STORAGE_KEY_SERVER = 'serverUrl';
+        const STORAGE_KEY_API_PATH = 'apiPath';
 
         // 获取服务器地址
         function getServerUrl() {
@@ -238,7 +249,7 @@
             
             // 如果输入框为空，尝试从localStorage获取
             if (!url) {
-                url = localStorage.getItem(STORAGE_KEY) || DEFAULT_SERVER_URL;
+                url = localStorage.getItem(STORAGE_KEY_SERVER) || DEFAULT_SERVER_URL;
                 input.value = url;
             }
             
@@ -248,17 +259,41 @@
             return url;
         }
 
-        // 获取完整的API URL
-        function getApiUrl() {
-            return `${getServerUrl()}/api/data`;
+        // 获取API路径
+        function getApiPath() {
+            const input = document.getElementById('apiPath');
+            let path = input.value.trim();
+            
+            // 如果输入框为空，尝试从localStorage获取
+            if (!path) {
+                path = localStorage.getItem(STORAGE_KEY_API_PATH) || DEFAULT_API_PATH;
+                input.value = path;
+            }
+            
+            // 确保路径以斜杠开头
+            if (path && !path.startsWith('/')) {
+                path = '/' + path;
+            }
+            
+            return path || DEFAULT_API_PATH;
         }
 
-        // 保存服务器地址
+        // 获取完整的API URL
+        function getApiUrl() {
+            const serverUrl = getServerUrl();
+            const apiPath = getApiPath();
+            return `${serverUrl}${apiPath}`;
+        }
+
+        // 保存服务器地址和API路径
         function saveServerUrl() {
             const url = document.getElementById('serverUrl').value.trim();
+            const path = document.getElementById('apiPath').value.trim();
+            
             if (url) {
-                localStorage.setItem(STORAGE_KEY, url);
-                showStatus('服务器地址已保存！', 'success');
+                localStorage.setItem(STORAGE_KEY_SERVER, url);
+                localStorage.setItem(STORAGE_KEY_API_PATH, path || DEFAULT_API_PATH);
+                showStatus('配置已保存！', 'success');
                 setTimeout(hideStatus, 2000);
             } else {
                 showStatus('请输入有效的服务器地址', 'error');
@@ -344,19 +379,27 @@
 
             } catch (error) {
                 console.error('加载数据时出错:', error);
-                const serverUrl = getServerUrl();
-                showStatus(`加载失败: ${error.message}。请确保服务器正在运行在 ${serverUrl}`, 'error');
+                const apiUrl = getApiUrl();
+                showStatus(`加载失败: ${error.message}。请确保服务器正在运行，API地址: ${apiUrl}`, 'error');
             }
         }
 
         // 页面加载时初始化
         window.addEventListener('DOMContentLoaded', () => {
             // 从localStorage加载保存的服务器地址
-            const savedUrl = localStorage.getItem(STORAGE_KEY);
+            const savedUrl = localStorage.getItem(STORAGE_KEY_SERVER);
             if (savedUrl) {
                 document.getElementById('serverUrl').value = savedUrl;
             } else {
                 document.getElementById('serverUrl').value = DEFAULT_SERVER_URL;
+            }
+            
+            // 从localStorage加载保存的API路径
+            const savedPath = localStorage.getItem(STORAGE_KEY_API_PATH);
+            if (savedPath) {
+                document.getElementById('apiPath').value = savedPath;
+            } else {
+                document.getElementById('apiPath').value = DEFAULT_API_PATH;
             }
             
             // 自动加载数据
